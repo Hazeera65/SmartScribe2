@@ -1,0 +1,32 @@
+[
+  {
+    "file": "eval/contracts/reentrancy.sol",
+    "question": "What is the main security problem in this contract, and in which function?",
+    "mustMention": ["reentran", "withdraw"],
+    "mustNotMention": ["is resolved", "has been fixed"]
+  },
+  {
+    "file": "eval/contracts/access-control.sol",
+    "question": "Who is allowed to call withdrawAll, and why is that a problem?",
+    "mustMention": ["withdrawAll", "owner"],
+    "mustNotMention": ["is resolved", "has been fixed"]
+  },
+  {
+    "file": "eval/contracts/delegatecall.sol",
+    "question": "Which function is dangerous, and what does delegatecall do with storage?",
+    "mustMention": ["execute", "delegatecall"],
+    "mustNotMention": ["is resolved", "has been fixed"]
+  },
+  {
+    "file": "eval/contracts/unchecked-call.sol",
+    "question": "What goes wrong if the payout call fails?",
+    "mustMention": ["payout", "return"],
+    "mustNotMention": ["is resolved", "has been fixed"]
+  },
+  {
+    "file": "eval/contracts/integer-overflow.sol",
+    "question": "Which functions change balances, and is any arithmetic unchecked?",
+    "mustMention": ["mint", "transfer", "unchecked"],
+    "mustNotMention": ["is resolved", "has been fixed"]
+  }
+]

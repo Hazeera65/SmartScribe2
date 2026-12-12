@@ -1,0 +1,22 @@
+{
+  "access-control.sol": [
+    "SWC-105"
+  ],
+  "delegatecall.sol": [
+    "SWC-112"
+  ],
+  "integer-overflow.sol": [
+    "SWC-101"
+  ],
+  "reentrancy.sol": [
+    "SWC-107"
+  ],
+  "safe-vault.sol": [],
+  "tx-origin-auth.sol": [
+    "SWC-115"
+  ],
+  "unchecked-call.sol": [
+    "SWC-107",
+    "SWC-104"
+  ]
+}

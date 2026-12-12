@@ -1,0 +1,22 @@
+Files: 143. Compiled with bundled solc: 0 (0.0%). Skipped: 143.
+
+Skipped by folder:
+  access_control: 18
+  arithmetic: 15
+  bad_randomness: 8
+  denial_of_service: 6
+  front_running: 4
+  other: 3
+  reentrancy: 31
+  short_addresses: 1
+  time_manipulation: 5
+  unchecked_low_level_calls: 52
+
+Per category (compiled files only; file-level, folder labels):
+category                    n_pos  TP  FP  FN  TN   precision  recall   F1
+reentrancy                     0   0   0   0   0        0.00    0.00   0.00
+arithmetic                     0   0   0   0   0        0.00    0.00   0.00
+unchecked_low_level_calls      0   0   0   0   0        0.00    0.00   0.00
+access_control                 0   0   0   0   0        0.00    0.00   0.00
+
+Not scored (no matching detector): bad_randomness, denial_of_service, front_running, short_addresses, time_manipulation, other

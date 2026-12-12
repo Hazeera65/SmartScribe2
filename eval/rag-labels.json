@@ -1,0 +1,43 @@
+[
+  {
+    "file": "eval/contracts/access-control.sol",
+    "relevant": [
+      "kb-swc-105-unprotected-withdrawal"
+    ]
+  },
+  {
+    "file": "eval/contracts/delegatecall.sol",
+    "relevant": [
+      "kb-swc-112-delegatecall-untrusted"
+    ]
+  },
+  {
+    "file": "eval/contracts/integer-overflow.sol",
+    "relevant": [
+      "kb-swc-101-unchecked-arithmetic"
+    ]
+  },
+  {
+    "file": "eval/contracts/reentrancy.sol",
+    "relevant": [
+      "kb-swc-107-reentrancy"
+    ]
+  },
+  {
+    "file": "eval/contracts/tx-origin-auth.sol",
+    "relevant": [
+      "kb-swc-115-tx-origin"
+    ]
+  },
+  {
+    "file": "eval/contracts/unchecked-call.sol",
+    "relevant": [
+      "kb-swc-104-unchecked-call",
+      "kb-swc-107-reentrancy"
+    ]
+  },
+  {
+    "file": "eval/contracts/safe-vault.sol",
+    "relevant": []
+  }
+]

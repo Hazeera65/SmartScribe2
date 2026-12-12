@@ -1,0 +1,63 @@
+{
+  "name": "smartscribe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered Solidity smart contract security analyzer — hybrid static analysis + RAG + LLM reasoning.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "seed:kb": "tsx scripts/seed-knowledge-base.ts",
+    "eval": "tsx scripts/evaluate.ts",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "validate:kb": "tsx scripts/validate-kb.ts",
+    "kb:stats": "tsx scripts/validate-kb.ts --stats",
+    "live:check": "tsx scripts/live-check.ts",
+    "eval:fixes": "tsx scripts/bench/eval-fixes.ts",
+    "eval:chat": "tsx scripts/bench/eval-chat.ts"
+  },
+  "dependencies": {
+    "@chainlink/contracts": "^2.0.0",
+    "@openzeppelin/contracts": "^5.6.1",
+    "@supabase/supabase-js": "^2.49.4",
+    "clsx": "^2.1.1",
+    "forge-std": "^1.1.2",
+    "next": "^16.3.0",
+    "nodemailer": "^10.6.6",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "siwe": "^3.0.0",
+    "solc": "^0.8.28",
+    "solhint": "^5.0.5",
+    "solmate": "^6.8.0",
+    "viem": "^2.58.13",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^3.1.1",
+    "autoprefixer": "^10.4.21",
+    "dotenv": "^16.4.7",
+    "eslint": "^9.24.0",
+    "eslint-config-next": "^16.3.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  },
+  "overrides": {
+    "tmp": "^0.2.7"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

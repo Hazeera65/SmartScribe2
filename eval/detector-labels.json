@@ -1,0 +1,122 @@
+[
+  {
+    "file": "eval/detector-corpus/swc107-pos-1.sol",
+    "expected": [
+      "SWC-107"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc107-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc104-pos-1.sol",
+    "expected": [
+      "SWC-104"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc104-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc115-pos-1.sol",
+    "expected": [
+      "SWC-115"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc115-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc112-pos-1.sol",
+    "expected": [
+      "SWC-112"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc112-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc106-pos-1.sol",
+    "expected": [
+      "SWC-106"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc106-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc105-pos-1.sol",
+    "expected": [
+      "SWC-105"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc105-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc101-pos-1.sol",
+    "expected": [
+      "SWC-101"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc101-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc120-pos-1.sol",
+    "expected": [
+      "SWC-120"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc120-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc116-pos-1.sol",
+    "expected": [
+      "SWC-116"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc116-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc113-pos-1.sol",
+    "expected": [
+      "SWC-113"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc113-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc128-pos-1.sol",
+    "expected": [
+      "SWC-128"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc128-neg-1.sol",
+    "expected": []
+  },
+  {
+    "file": "eval/detector-corpus/swc114-pos-1.sol",
+    "expected": [
+      "SWC-114"
+    ]
+  },
+  {
+    "file": "eval/detector-corpus/swc114-neg-1.sol",
+    "expected": []
+  }
+]
