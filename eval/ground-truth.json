@@ -1,0 +1,43 @@
+[
+  {
+    "file": "reentrancy.sol",
+    "expected": [
+      { "swcId": "SWC-107", "keywords": ["reentran"] }
+    ]
+  },
+  {
+    "file": "tx-origin-auth.sol",
+    "expected": [
+      { "swcId": "SWC-115", "keywords": ["tx.origin", "tx-origin"] }
+    ]
+  },
+  {
+    "file": "unchecked-call.sol",
+    "expected": [
+      { "swcId": "SWC-104", "keywords": ["unchecked call", "return value"] },
+      { "swcId": "SWC-107", "keywords": ["reentran"] }
+    ]
+  },
+  {
+    "file": "access-control.sol",
+    "expected": [
+      { "swcId": "SWC-105", "keywords": ["access control", "unprotected", "missing", "no owner check"] }
+    ]
+  },
+  {
+    "file": "delegatecall.sol",
+    "expected": [
+      { "swcId": "SWC-112", "keywords": ["delegatecall"] }
+    ]
+  },
+  {
+    "file": "integer-overflow.sol",
+    "expected": [
+      { "swcId": "SWC-101", "keywords": ["overflow", "underflow", "unchecked"] }
+    ]
+  },
+  {
+    "file": "safe-vault.sol",
+    "expected": []
+  }
+]

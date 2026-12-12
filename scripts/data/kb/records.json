@@ -1,0 +1,1087 @@
+[
+  {
+    "cweId": "CWE-841",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-104-unchecked-call"
+    ],
+    "securityPatterns": [
+      "checks-effects-interactions",
+      "reentrancy-guard"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-107",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "verified",
+      "note": "Checked against the SWC registry page (SWC-107): name, CWE-841 relationship and remediation (checks-effects-interactions, reentrancy lock) match. The SWC registry page states that its content is no longer actively maintained and has not been updated since 2020."
+    },
+    "tags": [
+      "ether",
+      "external-call"
+    ],
+    "id": "kb-swc-107-reentrancy",
+    "name": "Reentrancy",
+    "category": "Reentrancy",
+    "swcId": "SWC-107",
+    "severity": "critical",
+    "description": "State is updated after an external call, so a malicious callee can re-enter the function before its own balance is decremented and withdraw again.",
+    "rootCause": "Effects (state updates) happen after interactions (external calls), breaking checks-effects-interactions.",
+    "vulnerableCode": "function withdraw(uint256 amount) external {\n    require(balances[msg.sender] >= amount);\n    (bool ok, ) = msg.sender.call{value: amount}(\"\");\n    require(ok);\n    balances[msg.sender] -= amount;\n}",
+    "correctedCode": "function withdraw(uint256 amount) external {\n    require(balances[msg.sender] >= amount);\n    balances[msg.sender] -= amount;\n    (bool ok, ) = msg.sender.call{value: amount}(\"\");\n    require(ok);\n}",
+    "exploitConditions": [
+      "The function sends Ether or calls an untrusted contract before updating state.",
+      "The attacker controls a contract whose receive or fallback function calls back in."
+    ],
+    "attackScenario": "The attacker deposits, calls withdraw, and in the receive function calls withdraw again before the first call's balance update runs.",
+    "impact": "Funds belonging to other users can be drained.",
+    "remediation": "Update state before the external call, and/or guard the function with a reentrancy lock such as OpenZeppelin ReentrancyGuard.",
+    "detection": "covered-by-ast-detector"
+  },
+  {
+    "cweId": "CWE-682",
+    "owaspCategory": null,
+    "compilerRange": "<0.8.0",
+    "fixedIn": "0.8.0",
+    "relatedIds": [
+      "kb-swc-101-unchecked-arithmetic"
+    ],
+    "securityPatterns": [
+      "checked-arithmetic",
+      "explicit-bounds-check"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-101",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "arithmetic"
+    ],
+    "id": "kb-swc-101-integer-overflow",
+    "name": "Integer Overflow and Underflow (pre-0.8.0 arithmetic)",
+    "category": "Arithmetic",
+    "swcId": "SWC-101",
+    "severity": "high",
+    "description": "Before Solidity 0.8.0, arithmetic on fixed-width integers wraps silently, so an underflow can produce a very large balance.",
+    "rootCause": "Pre-0.8.0 arithmetic is unchecked by default. Since 0.8.0 checked arithmetic is the default; unchecked blocks reintroduce the wrap-around.",
+    "vulnerableCode": "// pragma solidity ^0.7.6;\nfunction transfer(address to, uint256 amount) external {\n    balances[msg.sender] -= amount;\n    balances[to] += amount;\n}",
+    "correctedCode": "// pragma solidity ^0.8.0;  // checked arithmetic by default\nfunction transfer(address to, uint256 amount) external {\n    require(balances[msg.sender] >= amount);\n    balances[msg.sender] -= amount;\n    balances[to] += amount;\n}",
+    "exploitConditions": [
+      "The contract is compiled with a pragma below 0.8.0, or the arithmetic is inside an unchecked block.",
+      "An attacker can choose the amount."
+    ],
+    "attackScenario": "An account with a small balance transfers more than it holds and its balance wraps to a huge value.",
+    "impact": "Balances or supplies can be corrupted, enabling value to be created from nothing.",
+    "remediation": "Use Solidity 0.8.x or later, avoid unchecked blocks around state arithmetic, or use SafeMath on older compilers.",
+    "detection": "requires-review"
+  },
+  {
+    "id": "kb-swc-101-unchecked-arithmetic",
+    "name": "Arithmetic Inside an unchecked Block",
+    "category": "Arithmetic",
+    "swcId": "SWC-101",
+    "cweId": "CWE-682",
+    "owaspCategory": null,
+    "severity": "high",
+    "description": "Since Solidity 0.8.0, arithmetic is checked by default. An unchecked block turns the checks off, so a debit larger than the balance wraps to a huge value.",
+    "rootCause": "The author opted out of overflow checks for state arithmetic that is not bounded by a prior check.",
+    "vulnerableCode": "function transfer(address to, uint256 amount) external {\n    unchecked {\n        balances[msg.sender] -= amount; // wraps if amount > balance\n        balances[to] += amount;\n    }\n}",
+    "correctedCode": "function transfer(address to, uint256 amount) external {\n    require(balances[msg.sender] >= amount, \"insufficient\");\n    unchecked {\n        balances[msg.sender] -= amount; // safe: bounded by the check above\n    }\n    balances[to] += amount;\n}",
+    "exploitConditions": [
+      "Arithmetic on state variables sits inside an unchecked block.",
+      "The amount is not bounded by a prior check."
+    ],
+    "attackScenario": "An account with a small balance transfers more than it holds, and its balance wraps to a value near 2^256.",
+    "impact": "Balances or supplies are corrupted, which can create value from nothing.",
+    "remediation": "Remove the unchecked block around state arithmetic, or prove the bound with an explicit require immediately before it.",
+    "compilerRange": ">=0.8.0",
+    "fixedIn": null,
+    "securityPatterns": [
+      "explicit-bounds-check",
+      "minimal-unchecked-scope"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-101",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "arithmetic",
+      "unchecked"
+    ],
+    "relatedIds": [
+      "kb-swc-101-integer-overflow"
+    ],
+    "detection": "covered-by-ast-detector"
+  },
+  {
+    "cweId": "CWE-284",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "least-privilege",
+      "pull-over-push"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-105",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Title and CWE-284 checked against the SWC registry index (swcregistry.io). Description and remediation were not compared with the SWC page. One third-party database maps this ID to CWE-862; the registry index says CWE-284, and this record follows the registry. The official SWC GitHub repository states it is no longer actively maintained."
+    },
+    "tags": [
+      "access-control",
+      "ether"
+    ],
+    "id": "kb-swc-105-unprotected-withdrawal",
+    "name": "Unprotected Ether Withdrawal",
+    "category": "Access Control",
+    "swcId": "SWC-105",
+    "severity": "critical",
+    "description": "A function that moves the contract's whole balance is callable by anyone.",
+    "rootCause": "The function has no caller check and pays out the contract balance rather than the caller's own share.",
+    "vulnerableCode": "function withdrawAll() external {\n    payable(msg.sender).transfer(address(this).balance);\n}",
+    "correctedCode": "address public owner;\nmodifier onlyOwner() { require(msg.sender == owner); _; }\nfunction withdrawAll() external onlyOwner {\n    payable(owner).transfer(address(this).balance);\n}",
+    "exploitConditions": [
+      "The function is public or external.",
+      "No owner, role or per-user check guards it."
+    ],
+    "attackScenario": "Any address calls withdrawAll and receives every Ether held by the contract.",
+    "impact": "Total loss of deposited funds.",
+    "remediation": "Restrict the function with an owner or role check, or pay out only the caller's recorded balance.",
+    "detection": "covered-by-ast-detector"
+  },
+  {
+    "cweId": "CWE-252",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-113-dos-failed-call"
+    ],
+    "securityPatterns": [
+      "explicit-return-check"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-104",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "low-level-call"
+    ],
+    "id": "kb-swc-104-unchecked-call",
+    "name": "Unchecked Call Return Value",
+    "category": "Unchecked External Calls",
+    "swcId": "SWC-104",
+    "severity": "medium",
+    "description": "The boolean result of a low-level call (call, send, delegatecall, staticcall) is ignored, so a failed call looks like success.",
+    "rootCause": "Low-level calls return false on failure instead of reverting. The return value must be checked.",
+    "vulnerableCode": "function payOut(address payable to, uint256 amount) external {\n    to.send(amount);\n    paid[to] = true;\n}",
+    "correctedCode": "function payOut(address payable to, uint256 amount) external {\n    (bool ok, ) = to.call{value: amount}(\"\");\n    require(ok, \"transfer failed\");\n    paid[to] = true;\n}",
+    "exploitConditions": [
+      "The call's failure is not checked.",
+      "The bookkeeping depends on the call succeeding."
+    ],
+    "attackScenario": "A recipient that reverts causes the transfer to fail silently while the contract still marks it as paid.",
+    "impact": "Accounting diverges from actual transfers, and users can be wrongly marked as paid.",
+    "remediation": "Capture the return value and require it, or use a helper such as OpenZeppelin Address.sendValue.",
+    "detection": "covered-by-ast-detector"
+  },
+  {
+    "cweId": "CWE-477",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "msg-sender-authorization"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-115",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "access-control"
+    ],
+    "id": "kb-swc-115-tx-origin",
+    "name": "Authorization through tx.origin",
+    "category": "Access Control",
+    "swcId": "SWC-115",
+    "severity": "high",
+    "description": "tx.origin is the externally owned account that started the transaction, not the direct caller. Using it for authorization lets a phishing contract act for the victim.",
+    "rootCause": "The check compares an identity that the attacker's intermediate contract can carry through.",
+    "vulnerableCode": "function transferTo(address to, uint256 amount) external {\n    require(tx.origin == owner);\n    payable(to).transfer(amount);\n}",
+    "correctedCode": "function transferTo(address to, uint256 amount) external {\n    require(msg.sender == owner);\n    payable(to).transfer(amount);\n}",
+    "exploitConditions": [
+      "The owner interacts with an attacker-controlled contract.",
+      "Authorization uses tx.origin."
+    ],
+    "attackScenario": "The owner calls a malicious contract, which calls transferTo; the tx.origin check passes.",
+    "impact": "Privileged actions can be performed by an attacker through the owner's transactions.",
+    "remediation": "Use msg.sender for authorization.",
+    "detection": "covered-by-ast-detector"
+  },
+  {
+    "cweId": "CWE-829",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-120-weak-randomness"
+    ],
+    "securityPatterns": [
+      "avoid-precise-time"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-116",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "time"
+    ],
+    "id": "kb-swc-116-block-timestamp",
+    "name": "Block Timestamp Manipulation",
+    "category": "Timestamp Dependence",
+    "swcId": "SWC-116",
+    "severity": "low",
+    "description": "block.timestamp is set by the block producer within limits, so it must not decide outcomes that are worth manipulating.",
+    "rootCause": "Critical logic depends on a value a miner or validator can influence slightly.",
+    "vulnerableCode": "function play() external {\n    if (block.timestamp % 15 == 0) payable(msg.sender).transfer(address(this).balance);\n}",
+    "correctedCode": "// Use a commit-reveal scheme or an oracle-based randomness source instead of the timestamp.",
+    "exploitConditions": [
+      "Payout or selection depends on the exact timestamp.",
+      "The value at stake justifies some manipulation."
+    ],
+    "attackScenario": "A block producer includes or delays a transaction to hit a favorable timestamp.",
+    "impact": "Outcomes can be biased within the allowed timestamp drift.",
+    "remediation": "Avoid timestamp-exact conditions for valuable outcomes. Use wide windows or external randomness.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-284",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "least-privilege"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-106",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "selfdestruct"
+    ],
+    "id": "kb-swc-106-unprotected-selfdestruct",
+    "name": "Unprotected SELFDESTRUCT",
+    "category": "Access Control",
+    "swcId": "SWC-106",
+    "severity": "critical",
+    "description": "A selfdestruct reachable by any caller lets anyone destroy the contract and force its balance elsewhere.",
+    "rootCause": "The function that calls selfdestruct has no access control.",
+    "vulnerableCode": "function kill() external {\n    selfdestruct(payable(msg.sender));\n}",
+    "correctedCode": "function kill() external onlyOwner {\n    selfdestruct(payable(owner));\n}",
+    "exploitConditions": [
+      "selfdestruct is reachable from a public function.",
+      "No owner or role check guards it."
+    ],
+    "attackScenario": "An attacker calls kill and receives the contract's Ether.",
+    "impact": "Permanent loss of the contract and its funds.",
+    "remediation": "Remove selfdestruct, or restrict it with a strict role check. Note EIP-6780 limits its effect since the Cancun upgrade.",
+    "detection": "covered-by-ast-detector"
+  },
+  {
+    "cweId": "CWE-829",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-124-arbitrary-storage-write"
+    ],
+    "securityPatterns": [
+      "fixed-implementation",
+      "allowlist"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-112",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Title and CWE-829 read from the SWC registry index, where the SWC-112 row sits between SWC-113 and SWC-111. Description and remediation were not compared with the SWC page. A third-party vulnerability database and an academic paper pair the same CWE with SWC-112. The registry is no longer actively maintained."
+    },
+    "tags": [
+      "delegatecall",
+      "proxy"
+    ],
+    "id": "kb-swc-112-delegatecall-untrusted",
+    "name": "Delegatecall to Untrusted Callee",
+    "category": "Delegatecall",
+    "swcId": "SWC-112",
+    "severity": "critical",
+    "description": "delegatecall runs another contract's code against this contract's storage. If the target is caller-controlled, the caller controls storage.",
+    "rootCause": "The delegatecall target comes from user input rather than a fixed, trusted implementation.",
+    "vulnerableCode": "function execute(address target, bytes calldata data) external {\n    (bool ok, ) = target.delegatecall(data);\n    require(ok);\n}",
+    "correctedCode": "address public immutable implementation;\nfunction execute(bytes calldata data) external onlyOwner {\n    (bool ok, ) = implementation.delegatecall(data);\n    require(ok);\n}",
+    "exploitConditions": [
+      "The delegatecall target is caller-supplied.",
+      "The attacker can supply code that writes storage."
+    ],
+    "attackScenario": "The attacker passes a contract that overwrites the owner slot and takes control.",
+    "impact": "Full takeover of the contract's storage and funds.",
+    "remediation": "Delegate only to a fixed, audited implementation, ideally an immutable set in the constructor.",
+    "detection": "covered-by-ast-detector"
+  },
+  {
+    "cweId": "CWE-664",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "pinned-compiler"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-103",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "configuration"
+    ],
+    "id": "kb-swc-103-floating-pragma",
+    "name": "Floating Pragma",
+    "category": "Configuration",
+    "swcId": "SWC-103",
+    "severity": "informational",
+    "description": "A caret or range pragma lets the contract be compiled with a different compiler version than the one it was tested with.",
+    "rootCause": "The pragma allows a range of compiler versions rather than one tested version.",
+    "vulnerableCode": "pragma solidity ^0.8.0;",
+    "correctedCode": "pragma solidity 0.8.28;",
+    "exploitConditions": [
+      "The pragma is a range, not a pinned version."
+    ],
+    "attackScenario": "A later compiler changes code generation and the deployed bytecode differs from what was tested.",
+    "impact": "Unexpected behavior from an untested compiler version.",
+    "remediation": "Pin the pragma to the version used for testing and deployment.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-703",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-104-unchecked-call"
+    ],
+    "securityPatterns": [
+      "pull-over-push"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-113",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "denial-of-service",
+      "loop"
+    ],
+    "id": "kb-swc-113-dos-failed-call",
+    "name": "DoS with Failed Call",
+    "category": "Denial of Service",
+    "swcId": "SWC-113",
+    "severity": "medium",
+    "description": "A loop makes an external call to each recipient. One call that reverts makes the whole loop, and every later payout, fail.",
+    "rootCause": "Batch processing depends on every external call succeeding.",
+    "vulnerableCode": "function payAll() external {\n    for (uint i = 0; i < payees.length; i++) {\n        payable(payees[i]).transfer(share);\n    }\n}",
+    "correctedCode": "mapping(address => uint256) public owed;\nfunction withdraw() external {\n    uint256 amt = owed[msg.sender];\n    owed[msg.sender] = 0;\n    payable(msg.sender).transfer(amt);\n}",
+    "exploitConditions": [
+      "Payouts are pushed to a list of addresses in one transaction.",
+      "One recipient can make its payment revert."
+    ],
+    "attackScenario": "An attacker adds a contract that always reverts on receive, which blocks payAll for everyone.",
+    "impact": "Payouts stop for all recipients.",
+    "remediation": "Use a pull pattern where each recipient withdraws its own funds.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-710",
+    "owaspCategory": null,
+    "compilerRange": "<0.5.0",
+    "fixedIn": "0.5.0",
+    "relatedIds": [
+      "kb-swc-108-state-variable-default-visibility"
+    ],
+    "securityPatterns": [
+      "explicit-visibility"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-100",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "visibility"
+    ],
+    "id": "kb-swc-100-default-visibility",
+    "name": "Function Default Visibility",
+    "category": "Incorrect Visibility",
+    "swcId": "SWC-100",
+    "severity": "medium",
+    "description": "Before Solidity 0.5.0, functions without a visibility keyword defaulted to public, which could expose internal logic.",
+    "rootCause": "A missing visibility modifier silently made a function externally callable.",
+    "vulnerableCode": "// pragma solidity ^0.4.24;\ncontract A {\n    function setOwner(address o) { owner = o; }\n}",
+    "correctedCode": "// pragma solidity ^0.8.0;\ncontract A {\n    function setOwner(address o) external onlyOwner { owner = o; }\n}",
+    "exploitConditions": [
+      "Compiled with a pragma below 0.5.0.",
+      "The function has no visibility keyword."
+    ],
+    "attackScenario": "Any caller invokes setOwner and becomes the owner.",
+    "impact": "Unauthorized state changes.",
+    "remediation": "Declare visibility on every function, and compile with 0.8.x or later.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-362",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "commit-reveal"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-114",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry page for SWC-114: title, CWE-362 relationship and the core description (code depends on transaction order). Full remediation text was not compared, and the registry is no longer actively maintained."
+    },
+    "tags": [
+      "mempool"
+    ],
+    "id": "kb-swc-114-transaction-order-dependence",
+    "name": "Transaction Order Dependence (Front-Running)",
+    "category": "Front-running",
+    "swcId": "SWC-114",
+    "severity": "medium",
+    "description": "The outcome depends on the order of transactions in a block, so a pending transaction can be copied or overtaken by a faster one.",
+    "rootCause": "A state-dependent action reveals its effect in the public mempool before it is mined.",
+    "vulnerableCode": "function solve(bytes32 answer) external {\n    require(keccak256(abi.encodePacked(answer)) == target);\n    payable(msg.sender).transfer(reward);\n}",
+    "correctedCode": "// Use commit-reveal: users commit a hash first, then reveal in a later block.",
+    "exploitConditions": [
+      "The answer or action is visible in the mempool before it executes.",
+      "The first successful transaction wins the reward."
+    ],
+    "attackScenario": "A watcher copies a solution from the mempool with a higher gas price and takes the reward.",
+    "impact": "Rewards go to whoever pays more gas, not to the intended party.",
+    "remediation": "Use commit-reveal, or design so ordering does not change the result.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-710",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-136-unencrypted-private-data"
+    ],
+    "securityPatterns": [
+      "explicit-visibility"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-108",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "visibility",
+      "storage"
+    ],
+    "id": "kb-swc-108-state-variable-default-visibility",
+    "name": "State Variable Default Visibility",
+    "category": "Incorrect Visibility",
+    "swcId": "SWC-108",
+    "severity": "low",
+    "description": "A state variable without an explicit visibility keyword is internal by default. Authors often assume it is private or public.",
+    "rootCause": "Visibility is implicit, so the declared intent and the actual access can differ.",
+    "vulnerableCode": "uint256 secretValue;",
+    "correctedCode": "uint256 private secretValue;",
+    "exploitConditions": [
+      "The variable is declared without a visibility keyword."
+    ],
+    "attackScenario": "A developer assumes the variable is hidden, but it is still readable from storage by anyone who inspects it.",
+    "impact": "Data that was believed to be private is readable on-chain.",
+    "remediation": "Declare visibility explicitly. Remember that even private data is visible on-chain in storage.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-824",
+    "owaspCategory": null,
+    "compilerRange": "<0.5.0",
+    "fixedIn": "0.5.0",
+    "relatedIds": [],
+    "securityPatterns": [
+      "explicit-memory-locals"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-109",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "storage"
+    ],
+    "id": "kb-swc-109-uninitialized-storage-pointer",
+    "name": "Uninitialized Storage Pointer",
+    "category": "Storage",
+    "swcId": "SWC-109",
+    "severity": "high",
+    "description": "A local struct or array declared without an initializer points to storage slot 0 in older compilers, overwriting state variables.",
+    "rootCause": "A local storage reference was not assigned, so it aliases whatever lives at slot zero.",
+    "vulnerableCode": "// pragma solidity ^0.4.24;\nfunction f() {\n    Account acc;\n    acc.balance = 100; // writes to slot 0\n}",
+    "correctedCode": "function f() external {\n    Account memory acc;\n    acc.balance = 100;\n}",
+    "exploitConditions": [
+      "Compiled with a pragma below 0.5.0.",
+      "A local storage struct or array is declared without assignment."
+    ],
+    "attackScenario": "Writing to the uninitialized local overwrites the owner variable stored in slot 0.",
+    "impact": "Unintended overwrite of critical state.",
+    "remediation": "Declare locals as memory where possible, and compile with 0.5.0 or later, which rejects this pattern.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-670",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "require-for-input"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-110",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "assertions"
+    ],
+    "id": "kb-swc-110-assert-violation",
+    "name": "Assert Violation",
+    "category": "Assertions",
+    "swcId": "SWC-110",
+    "severity": "medium",
+    "description": "assert is meant for invariants that cannot fail. When user input can trigger it, it consumes all gas and signals a bug rather than invalid input.",
+    "rootCause": "assert is used to validate external input instead of require.",
+    "vulnerableCode": "function setValue(uint256 v) external {\n    assert(v < 100);\n    value = v;\n}",
+    "correctedCode": "function setValue(uint256 v) external {\n    require(v < 100, \"out of range\");\n    value = v;\n}",
+    "exploitConditions": [
+      "An assert can be reached with attacker-chosen input."
+    ],
+    "attackScenario": "A caller repeatedly triggers the assert, which consumes all remaining gas on failure.",
+    "impact": "Gas griefing and misleading failure signals.",
+    "remediation": "Use require for input validation and assert only for internal invariants.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-477",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "current-syntax"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-111",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "configuration"
+    ],
+    "id": "kb-swc-111-deprecated-functions",
+    "name": "Use of Deprecated Solidity Functions",
+    "category": "Configuration",
+    "swcId": "SWC-111",
+    "severity": "low",
+    "description": "Deprecated constructs such as throw, suicide, sha3 and callcode were removed or replaced in later Solidity versions.",
+    "rootCause": "Code relies on constructs that changed meaning or were removed.",
+    "vulnerableCode": "function f() external {\n    if (x == 0) throw;\n}",
+    "correctedCode": "function f() external {\n    require(x != 0);\n}",
+    "exploitConditions": [
+      "The code uses a removed or deprecated construct."
+    ],
+    "attackScenario": "A contract ported across compiler versions silently changes behavior where a deprecated construct was replaced.",
+    "impact": "Behavioral differences after upgrading the compiler.",
+    "remediation": "Replace deprecated constructs with their current equivalents.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-665",
+    "owaspCategory": null,
+    "compilerRange": "<0.4.22",
+    "fixedIn": "0.4.22",
+    "relatedIds": [],
+    "securityPatterns": [
+      "constructor-keyword"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-118",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "constructor",
+      "access-control"
+    ],
+    "id": "kb-swc-118-incorrect-constructor-name",
+    "name": "Incorrect Constructor Name",
+    "category": "Access Control",
+    "swcId": "SWC-118",
+    "severity": "high",
+    "description": "Before Solidity 0.4.22, the constructor had to share the contract's name. A misspelled name left a public function that anyone could call to take over the contract.",
+    "rootCause": "The constructor was recognized only by name. A rename or typo made it an ordinary public function.",
+    "vulnerableCode": "// pragma solidity ^0.4.21;\ncontract Owned {\n    function Onwed() { owner = msg.sender; }\n}",
+    "correctedCode": "// pragma solidity ^0.8.0;\ncontract Owned {\n    constructor() { owner = msg.sender; }\n}",
+    "exploitConditions": [
+      "Compiled with a pragma below 0.4.22.",
+      "The constructor name does not match the contract name."
+    ],
+    "attackScenario": "An attacker calls the misnamed function and becomes the owner.",
+    "impact": "Full ownership takeover.",
+    "remediation": "Use the constructor keyword, and compile with 0.8.x or later.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": null,
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [],
+    "securityPatterns": [
+      "unique-names"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-119",
+      "version": null,
+      "verifiedAt": null
+    },
+    "verification": {
+      "status": "unverified",
+      "note": "The registry index lists 'Shadowing State Variables' with CWE-710, but the SWC label for that row was lost in the retrieved text. The ID assignment is inferred from row order, so the CWE is not assigned. Description and remediation not compared with the SWC page."
+    },
+    "tags": [
+      "inheritance",
+      "storage"
+    ],
+    "id": "kb-swc-119-shadowing-state-variables",
+    "name": "Shadowing State Variables",
+    "category": "Configuration",
+    "swcId": "SWC-119",
+    "severity": "medium",
+    "description": "A variable in a derived contract or a local scope has the same name as one in a base contract, so the code may read or write the wrong variable.",
+    "rootCause": "Two declarations share a name, and the reference resolves to the one the author did not intend.",
+    "vulnerableCode": "contract Base { address owner; }\ncontract Child is Base {\n    address owner; // shadows Base.owner\n}",
+    "correctedCode": "contract Base { address internal _owner; }\ncontract Child is Base {\n    // reuse Base._owner instead of redeclaring it\n}",
+    "exploitConditions": [
+      "A state variable has the same name in a base and a derived contract."
+    ],
+    "attackScenario": "An access check reads the shadowing variable, which is never set, so the check always passes or always fails.",
+    "impact": "Access checks or accounting use the wrong variable.",
+    "remediation": "Give variables unique names and rely on inherited state instead of redeclaring it.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-330",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-116-block-timestamp"
+    ],
+    "securityPatterns": [
+      "verifiable-randomness"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-120",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "verified",
+      "note": "Checked against the SWC registry page (SWC-120): name, CWE-330 relationship and mitigation guidance (oracle randomness, commit scheme) match. Caveat: the CWE-330 entry is marked DISCOURAGED for mapping real vulnerabilities. The SWC registry page states that its content is no longer actively maintained and has not been updated since 2020."
+    },
+    "tags": [
+      "randomness"
+    ],
+    "id": "kb-swc-120-weak-randomness",
+    "name": "Weak Sources of Randomness from Chain Attributes",
+    "category": "Weak Randomness",
+    "swcId": "SWC-120",
+    "severity": "high",
+    "description": "Values such as block.timestamp, blockhash and block.difficulty are visible to block producers or to other contracts, so they are not secret random numbers.",
+    "rootCause": "Randomness is derived from public or producer-influenced blockchain state.",
+    "vulnerableCode": "function draw() external {\n    uint256 r = uint256(keccak256(abi.encodePacked(block.timestamp, msg.sender))) % 100;\n}",
+    "correctedCode": "// Use a verifiable randomness source such as Chainlink VRF with a request-and-fulfil pattern.",
+    "exploitConditions": [
+      "The outcome has value.",
+      "An attacker can compute or influence the same inputs."
+    ],
+    "attackScenario": "An attacker calls a contract only when its own computed outcome is a win.",
+    "impact": "Predictable or biased outcomes in games and selection.",
+    "remediation": "Use a verifiable randomness oracle, or a commit-reveal scheme.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-347",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-122-signature-verification"
+    ],
+    "securityPatterns": [
+      "nonce-binding",
+      "domain-separation"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-121",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "verified",
+      "note": "Checked against the SWC registry page (SWC-121): name, CWE-347 relationship and the replay-protection guidance match. The SWC registry page states that its content is no longer actively maintained and has not been updated since 2020."
+    },
+    "tags": [
+      "signature"
+    ],
+    "id": "kb-swc-121-signature-replay",
+    "name": "Missing Protection Against Signature Replay",
+    "category": "Signature Replay",
+    "swcId": "SWC-121",
+    "severity": "high",
+    "description": "A signed message is accepted more than once because it does not bind a nonce, the chain id or the contract address.",
+    "rootCause": "The signed payload does not include a value that makes it unique to one use.",
+    "vulnerableCode": "function claim(uint256 amount, bytes memory sig) external {\n    address signer = recover(keccak256(abi.encode(msg.sender, amount)), sig);\n    require(signer == authority);\n    payable(msg.sender).transfer(amount);\n}",
+    "correctedCode": "mapping(bytes32 => bool) public used;\nfunction claim(uint256 amount, uint256 nonce, bytes memory sig) external {\n    bytes32 h = keccak256(abi.encode(address(this), block.chainid, msg.sender, amount, nonce));\n    require(!used[h], \"replayed\");\n    used[h] = true;\n    require(recover(h, sig) == authority);\n    payable(msg.sender).transfer(amount);\n}",
+    "exploitConditions": [
+      "A valid signature can be submitted more than once.",
+      "The payload lacks a nonce, chain id or contract binding."
+    ],
+    "attackScenario": "An attacker resubmits the same signed claim until the contract is drained.",
+    "impact": "Repeated payouts from one authorization.",
+    "remediation": "Bind a nonce, the chain id and the contract address into the signed hash, and mark each hash as used.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-345",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-121-signature-replay"
+    ],
+    "securityPatterns": [
+      "zero-address-check",
+      "vetted-signature-library"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-122",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "signature"
+    ],
+    "id": "kb-swc-122-signature-verification",
+    "name": "Lack of Proper Signature Verification",
+    "category": "Signature Verification",
+    "swcId": "SWC-122",
+    "severity": "high",
+    "description": "ecrecover returns the zero address for an invalid signature. If the code does not reject zero, an invalid signature can pass a check against an unset authority.",
+    "rootCause": "The recovered address is compared without checking for the zero address.",
+    "vulnerableCode": "address public authority; // never set, so zero\nfunction claim(bytes32 h, uint8 v, bytes32 r, bytes32 s) external {\n    require(ecrecover(h, v, r, s) == authority);\n}",
+    "correctedCode": "function claim(bytes32 h, uint8 v, bytes32 r, bytes32 s) external {\n    address signer = ecrecover(h, v, r, s);\n    require(signer != address(0) && signer == authority, \"bad signature\");\n}",
+    "exploitConditions": [
+      "The authority is unset (zero) or can be zero.",
+      "The signature is malformed."
+    ],
+    "attackScenario": "A malformed signature recovers to zero, which matches the unset authority.",
+    "impact": "Unauthorized actions pass signature checks.",
+    "remediation": "Reject the zero address explicitly, and use a vetted library such as OpenZeppelin ECDSA.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-123",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-112-delegatecall-untrusted"
+    ],
+    "securityPatterns": [
+      "bounds-checking"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-124",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "storage"
+    ],
+    "id": "kb-swc-124-arbitrary-storage-write",
+    "name": "Write to Arbitrary Storage Location",
+    "category": "Storage",
+    "swcId": "SWC-124",
+    "severity": "critical",
+    "description": "A user-controlled index into a storage array can write to any slot, including slots that hold the owner or balances.",
+    "rootCause": "An unchecked index in assembly or an unbounded array index lets the caller pick the storage location.",
+    "vulnerableCode": "uint256[] public data;\nfunction set(uint256 index, uint256 value) external {\n    data[index] = value; // index is unchecked\n}",
+    "correctedCode": "uint256[] public data;\nfunction set(uint256 index, uint256 value) external onlyOwner {\n    require(index < data.length, \"out of range\");\n    data[index] = value;\n}",
+    "exploitConditions": [
+      "The index is caller-controlled and unbounded.",
+      "The array's storage overlaps other state (in assembly or via a large index)."
+    ],
+    "attackScenario": "A large index computes a storage slot that holds the owner variable, and the attacker overwrites it.",
+    "impact": "Arbitrary state corruption.",
+    "remediation": "Bounds-check every index and avoid assembly writes driven by user input.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-400",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-113-dos-failed-call"
+    ],
+    "securityPatterns": [
+      "bounded-loops",
+      "pull-over-push"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-128",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "denial-of-service",
+      "gas"
+    ],
+    "id": "kb-swc-128-dos-block-gas-limit",
+    "name": "DoS With Block Gas Limit",
+    "category": "Denial of Service",
+    "swcId": "SWC-128",
+    "severity": "medium",
+    "description": "A loop over an unbounded, growing list can exceed the block gas limit, so the function can no longer be executed.",
+    "rootCause": "Gas cost grows with input size, and the input size is not capped.",
+    "vulnerableCode": "address[] public members;\nfunction distribute() external {\n    for (uint i = 0; i < members.length; i++) { payouts[members[i]] += 1; }\n}",
+    "correctedCode": "// Process members in bounded batches, or use a pull-based claim per member.",
+    "exploitConditions": [
+      "The list can grow without a limit.",
+      "The loop body costs gas per element."
+    ],
+    "attackScenario": "An attacker adds many members until distribute no longer fits in one block.",
+    "impact": "Functions become permanently unusable.",
+    "remediation": "Cap the size of the list, paginate the work, or use per-user claims.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-667",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-106-unprotected-selfdestruct"
+    ],
+    "securityPatterns": [
+      "internal-accounting"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-132",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "ether",
+      "logic"
+    ],
+    "id": "kb-swc-132-unexpected-ether-balance",
+    "name": "Unexpected Ether Balance",
+    "category": "Logic Errors",
+    "swcId": "SWC-132",
+    "severity": "medium",
+    "description": "Code that compares address(this).balance for an exact value can be broken by Ether sent with selfdestruct or by coinbase payments, which bypass receive functions.",
+    "rootCause": "The contract assumes its balance changes only through its own functions.",
+    "vulnerableCode": "function isLocked() public view returns (bool) {\n    return address(this).balance == 0;\n}",
+    "correctedCode": "uint256 public totalDeposited;\nfunction isLocked() public view returns (bool) {\n    return totalDeposited == 0;\n}",
+    "exploitConditions": [
+      "A check depends on the exact contract balance.",
+      "Ether can be forced in by selfdestruct or as a block reward."
+    ],
+    "attackScenario": "An attacker force-sends Ether so the exact balance check never matches its expected value.",
+    "impact": "Logic that relies on the balance can be bypassed or permanently broken.",
+    "remediation": "Track deposits in a state variable instead of comparing the raw balance for equality.",
+    "detection": "requires-review"
+  },
+  {
+    "cweId": "CWE-767",
+    "owaspCategory": null,
+    "compilerRange": null,
+    "fixedIn": null,
+    "relatedIds": [
+      "kb-swc-108-state-variable-default-visibility"
+    ],
+    "securityPatterns": [
+      "commitment-scheme"
+    ],
+    "source": {
+      "name": "SWC Registry",
+      "url": "https://swcregistry.io/docs/SWC-136",
+      "version": null,
+      "verifiedAt": "2026-12-11T00:00:00Z"
+    },
+    "verification": {
+      "status": "partially-verified",
+      "note": "Checked against the SWC registry index (swcregistry.io): title and CWE mapping. Description and remediation were not compared with the SWC page. The registry states it is no longer actively maintained."
+    },
+    "tags": [
+      "privacy",
+      "storage"
+    ],
+    "id": "kb-swc-136-unencrypted-private-data",
+    "name": "Unencrypted Private Data On-Chain",
+    "category": "Information Exposure",
+    "swcId": "SWC-136",
+    "severity": "medium",
+    "description": "Data marked private in Solidity is still stored on a public blockchain and can be read from storage by anyone.",
+    "rootCause": "The private keyword only restricts access in the Solidity source, not in on-chain storage.",
+    "vulnerableCode": "string private secret = \"hunter2\";",
+    "correctedCode": "// Store only a hash of the secret, or keep the secret off-chain.\nbytes32 public secretHash;",
+    "exploitConditions": [
+      "Sensitive data is stored in contract state."
+    ],
+    "attackScenario": "An observer reads the storage slot for the private variable and recovers the value.",
+    "impact": "Disclosure of data believed to be secret.",
+    "remediation": "Never store secrets on-chain in plain text. Store commitments or keep the data off-chain.",
+    "detection": "requires-review"
+  }
+]
